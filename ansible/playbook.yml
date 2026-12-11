@@ -1,0 +1,53 @@
+---
+- name: Configure Ubuntu host and verify DevOps Simple Flow stack
+  hosts: local
+  become: true
+
+  tasks:
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+
+    - name: Ensure required base packages are installed
+      apt:
+        name:
+          - curl
+          - jq
+          - docker.io
+          - docker-compose-v2
+        state: present
+
+    - name: Ensure Docker service is started and enabled
+      service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Create deployment directory
+      file:
+        path: /opt/devops-simple-flow
+        state: directory
+        owner: u2410091
+        group: u2410091
+        mode: "0755"
+
+    - name: Check running Docker containers
+      command: '{% raw %}docker ps --format "{{.Names}}\t{{.Status}}"{% endraw %}'
+      register: docker_ps_out
+      changed_when: false
+
+    - name: Print running containers status
+      debug:
+        msg: "{{ docker_ps_out.stdout_lines }}"
+
+    - name: Verify application /health endpoint
+      uri:
+        url: http://127.0.0.1:3000/health
+        return_content: yes
+        status_code: 200
+      register: app_health
+
+    - name: Print health check response
+      debug:
+        msg: "{{ app_health.content }}"
