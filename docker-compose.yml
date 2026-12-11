@@ -1,0 +1,12 @@
+services:
+  web:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    container_name: simple_flow_app
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - APP_ENV=ubuntu-docker-compose
+    restart: unless-stopped
